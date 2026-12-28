@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.DS_Store
+~$*
+
+# 基幹部分（テーマ・ビルド・設定・サンプル）だけを管理し、個別の発表資料は除外する
+/slides/*
+!/slides/example-main.md
+/assets/*
+!/assets/icon.png

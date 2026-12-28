@@ -1,0 +1,472 @@
+/* @theme main */
+/* @size 16:9 1280px 720px */
+/* @size 4:3 960px 720px */
+
+/*
+ * meshiden.jp のCSS（shadcn/ui neutral トークン、LINE Seed Sans）を
+ * 踏襲した Marp テーマ。トークン値は s.meshiden.jp / mcp.meshiden.jp の
+ * ルートページで本体に合わせて検証済みのものと同じ。
+ * 本文の LINE Seed Sans は本体がセルフホスト（CORSなし）のため
+ * font-family 指定のみ。無い環境ではフォールバックする。
+ * ローカルにフォントファイルがある場合は下の @font-face を有効化する。
+ */
+
+/*
+@font-face {
+  font-family: "LINE Seed Sans";
+  src: url("../fonts/LINESeedSans-Regular.woff2") format("woff2");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "LINE Seed Sans";
+  src: url("../fonts/LINESeedSans-Bold.woff2") format("woff2");
+  font-weight: 700;
+}
+*/
+
+section {
+  /* 色はLINEヤフー決算説明会資料（jp2026q2_presentation.pdf）を参考に抽出 */
+  --background: #ffffff;
+  --foreground: #000048;
+  --card: #ffffff;
+  --primary: #000048;
+  --primary-foreground: #ffffff;
+  --secondary: #e4ebff;
+  --muted-foreground: #404040;
+  --border: #c9d6ff;
+  --surface: #e4ebff;
+  --radius: 0.5rem;
+  /* 強調色：資料の青 #7999ff を文字用に濃くした色 */
+  --accent: #3b5bdb;
+
+  width: 1280px;
+  height: 720px;
+  box-sizing: border-box;
+  overflow: hidden;
+  position: relative;
+  /* 上下左右とも同じ余白（48px） */
+  padding: 48px;
+  display: flex;
+  flex-direction: column;
+  background: var(--background);
+  /* 本文は箇条書きのドットと同じ色。タイトル・見出しはネイビーのまま */
+  color: var(--muted-foreground);
+  /* 本体 body と同じ指定 */
+  font-family: "LINE Seed Sans", Arial, Helvetica, sans-serif;
+  font-size: 27px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* フッター：左にタイトル（footer ディレクティブ）、右にページ番号。
+   左右の余白を除いた下余白の両端に揃え、余白内で上下中央 */
+section > footer {
+  position: absolute;
+  left: 48px;
+  bottom: 0;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+  user-select: none;
+}
+section::after {
+  position: absolute;
+  right: 48px;
+  bottom: 0;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+  content: attr(data-marpit-pagination) " / " attr(data-marpit-pagination-total);
+}
+section:not([data-marpit-pagination])::after {
+  display: none;
+}
+
+/* 見出し：本体ヒーローの font-black 大見出しを踏襲 */
+h1 {
+  color: var(--foreground);
+  font-size: 42px;
+  font-weight: 800;
+  line-height: 1.3;
+  margin: 0 0 28px;
+}
+h2 {
+  color: var(--foreground);
+  font-size: 42px;
+  font-weight: 800;
+  line-height: 1.3;
+  margin: 0 0 34px;
+}
+h3 {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 28px 0 12px;
+}
+h4 {
+  font-size: 27px;
+  font-weight: 700;
+  margin: 0 0 12px;
+}
+
+p {
+  margin: 0 0 20px;
+}
+small {
+  font-size: 19px;
+  color: var(--muted-foreground);
+}
+a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--muted-foreground);
+}
+/* 強調は文字色を強調色にするだけ */
+strong,
+em {
+  font-weight: 700;
+  font-style: normal;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+ul,
+ol {
+  margin: 0 0 20px;
+  padding-left: 1.25em;
+}
+li {
+  margin: 0.42em 0;
+}
+li::marker {
+  color: var(--muted-foreground);
+}
+li > ul,
+li > ol {
+  margin: 0.3em 0 0;
+  font-size: 0.92em;
+  color: var(--muted-foreground);
+}
+
+/* 引用は本体のカード（border + rounded-xl）として扱う */
+blockquote {
+  margin: 0 0 20px;
+  background: var(--card);
+  border: 1px solid var(--foreground);
+  border-radius: 12px;
+  padding: 26px 32px;
+}
+blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.92em;
+  background: var(--secondary);
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+pre {
+  margin: 0 0 20px;
+  background: var(--surface);
+  border: 1px solid var(--foreground);
+  border-radius: 12px;
+  padding: 26px 30px;
+  overflow: hidden;
+}
+pre code {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  font-size: 21px;
+  line-height: 1.6;
+}
+
+/* 表は論文スタイル（booktabs）：上下の太線＋見出し下の細線のみ、網掛けなし */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 24px;
+  line-height: 1.5;
+  margin: 0 0 20px;
+  border-top: 2px solid var(--foreground);
+  border-bottom: 2px solid var(--foreground);
+}
+th {
+  font-weight: 700;
+  text-align: left;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--foreground);
+}
+td {
+  padding: 13px 18px;
+  vertical-align: top;
+}
+
+img {
+  max-width: 100%;
+  border-radius: 12px;
+  border: none;
+}
+hr {
+  border: none;
+  border-top: 1px solid var(--foreground);
+  margin: 28px 0;
+}
+
+/* --- スライドの型（class ディレクティブで選ぶ） --- */
+
+/* 表紙：大見出し(h1) + 補足(p) */
+section.lead {
+  justify-content: center;
+}
+section.lead h1 {
+  font-size: 63px;
+  line-height: 1.3;
+  margin-bottom: 30px;
+}
+section.lead p {
+  font-size: 28px;
+  color: var(--muted-foreground);
+  line-height: 1.7;
+  margin-bottom: 0;
+}
+
+/* 2カラム：<div class="cols"><div>…</div><div>…</div></div> */
+.cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  align-items: start;
+}
+
+/* カード：本体の .card と同じ見た目 */
+.card {
+  background: var(--card);
+  border: 1px solid var(--foreground);
+  border-radius: 12px;
+  padding: 28px 32px;
+}
+.card > *:last-child {
+  margin-bottom: 0;
+}
+
+/* ボタン風リンク：本体の .btn */
+.btn {
+  display: inline-block;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  text-decoration: none;
+  font-size: 20px;
+  font-weight: 600;
+  padding: 12px 26px;
+  border-radius: var(--radius);
+}
+
+/* シンタックスハイライト（highlight.js のクラスに色付け） */
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-doctag,
+.hljs-template-tag,
+.hljs-type {
+  color: #d73a49;
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-meta .hljs-string {
+  color: #032f62;
+}
+.hljs-number,
+.hljs-literal,
+.hljs-attr,
+.hljs-attribute,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-selector-class,
+.hljs-selector-id {
+  color: #005cc5;
+}
+.hljs-title,
+.hljs-title.function_,
+.hljs-section,
+.hljs-name {
+  color: #6f42c1;
+}
+.hljs-built_in,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-link {
+  color: #e36209;
+}
+.hljs-comment,
+.hljs-quote {
+  color: #6a737d;
+  font-style: italic;
+}
+.hljs-meta,
+.hljs-tag {
+  color: #22863a;
+}
+.hljs-emphasis {
+  font-style: italic;
+}
+.hljs-strong {
+  font-weight: 700;
+}
+.hljs-addition {
+  background: #f0fff4;
+}
+.hljs-deletion {
+  background: #ffeef0;
+}
+
+/* --- 画像配置の5パターン（背景配置は使わない） ---
+ * 左右：<div class="img-right"><div>本文</div><img src="..."></div>
+ *       img-left は画像が左カラムになる
+ * 上下：<div class="img-top"><div>本文</div><img src="..."></div>
+ *       img-bottom は画像が下になる
+ * 全体：<!-- _class: img-full --> でタイトル下いっぱい
+ *       （最大サイズのコードブロックと同じ大きさ）
+ */
+.img-left,
+.img-right {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  flex: 1;
+  min-height: 0;
+  align-items: start;
+}
+.img-left > img,
+.img-left > figure {
+  order: -1;
+}
+.img-left > img,
+.img-right > img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.img-top,
+.img-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  flex: 1;
+  min-height: 0;
+}
+.img-top > img,
+.img-top > figure {
+  order: -1;
+}
+.img-top > img,
+.img-bottom > img {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  object-fit: contain;
+}
+/* 全体配置：タイトル下の領域いっぱい。
+   1ページに収まる最大のコードブロック（14行）と同じサイズになる */
+section.img-full > img {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  object-fit: cover;
+}
+
+/* 画像キャプション：<figure><img><figcaption>図：説明</figcaption></figure> */
+figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+figure > img {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  object-fit: contain;
+}
+figcaption {
+  font-size: 19px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+  text-align: center;
+  margin-top: 12px;
+}
+.img-top > figure,
+.img-bottom > figure {
+  flex: 1;
+}
+section.img-full > figure {
+  flex: 1;
+}
+section.img-full > figure > img {
+  object-fit: cover;
+}
+
+/* 数式（MathJax）：本文サイズに合わせる */
+mjx-container {
+  font-size: 105%;
+}
+
+/* 参考文献：フッターの上、余白の内側下。フッターと同じ15px */
+.refs {
+  position: absolute;
+  left: 48px;
+  right: 48px;
+  bottom: 48px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+.refs p {
+  margin: 0;
+}
+
+/* キャプション内TeX数式（build.mjs が変換したHTML） */
+.tex {
+  font-family: "Times New Roman", "STIX Two Math", serif;
+}
+.tex sub,
+.tex sup {
+  font-size: 0.72em;
+}
+.tex .frac {
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: middle;
+  text-align: center;
+  font-size: 0.82em;
+  line-height: 1.15;
+}
+.tex .frac > span:first-child {
+  border-bottom: 1px solid currentColor;
+  padding: 0 0.25em;
+}
+
+/* 参考文献があるスライドは、その行数分だけ下余白を広げて本文と重ならないようにする */
+section:has(> .refs) {
+  padding-bottom: 88px;
+}
+section:has(> .refs > p:nth-child(2)) {
+  padding-bottom: 112px;
+}
+section:has(> .refs > p:nth-child(3)) {
+  padding-bottom: 136px;
+}
+section:has(> .refs > p:nth-child(4)) {
+  padding-bottom: 160px;
+}
