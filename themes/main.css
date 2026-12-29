@@ -470,3 +470,121 @@ section:has(> .refs > p:nth-child(3)) {
 section:has(> .refs > p:nth-child(4)) {
   padding-bottom: 160px;
 }
+
+/* 上下配置・カラム内の図がフッター領域にはみ出さないよう高さを制限する */
+.img-bottom figure img,
+.img-top figure img {
+  max-height: 290px;
+  object-fit: contain;
+}
+.cols figure img {
+  max-height: 270px;
+  object-fit: contain;
+}
+.img-left > figure,
+.img-right > figure { height: 495px; }
+.img-left figure img,
+.img-right figure img {
+  max-height: 470px;
+  object-fit: contain;
+}
+
+.cols3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 32px;
+  align-items: start;
+}
+.img-bottom .cols3 figure img {
+  max-height: 240px;
+  object-fit: contain;
+}
+.img-bottom .cols figure img {
+  max-height: 235px;
+  object-fit: contain;
+}
+
+/* --- 入れ子カラム ---
+ * .rows：上下に積む。<div class="rows"><div>上</div><div>下</div></div>
+ * .cols（左右）・.rows（上下）・.img-left/right/top/bottom は互いに入れ子にできる。
+ * 例：上下2段の各段に左右カラム
+ *   <div class="rows">
+ *     <div class="cols"><div>左上</div><div>右上</div></div>
+ *     <div class="cols"><div>左下</div><div>右下</div></div>
+ *   </div>
+ * カラムに最小高さは設けない（中身の高さだけ）。
+ * 左右カラム（.cols/.cols3/.img-left/.img-right）を使うときは、必ずどちらか一方を画像だけにする。
+ */
+.rows {
+  display: grid;
+  grid-auto-rows: auto;
+  gap: 28px;
+}
+.rows > *,
+.cols > *,
+.cols3 > * {
+  min-height: 0;
+  min-width: 0;
+}
+/* 入れ子内の図は固定上限でなく残り高さに合わせる */
+.rows figure img,
+.cols .rows figure img,
+.rows .cols figure img {
+  max-height: 100%;
+}
+
+/* --- テストモード（墨出し） ---
+ * スライド単位：<!-- _class: test -->、デッキ全体：front matter に class: test
+ * 余白48pxのガイド線と、各レイアウト枠の輪郭＋クラス名ラベルを表示する。
+ * 本番ビルドでは付けない（付けたまま出しても内容は変わらない）。
+ */
+section.test {
+  background-image:
+    linear-gradient(to right, transparent 47px, rgba(59, 91, 219, 0.35) 47px, rgba(59, 91, 219, 0.35) 48px, transparent 48px),
+    linear-gradient(to left, transparent 47px, rgba(59, 91, 219, 0.35) 47px, rgba(59, 91, 219, 0.35) 48px, transparent 48px),
+    linear-gradient(to bottom, transparent 47px, rgba(59, 91, 219, 0.35) 47px, rgba(59, 91, 219, 0.35) 48px, transparent 48px),
+    linear-gradient(to top, transparent 47px, rgba(59, 91, 219, 0.35) 47px, rgba(59, 91, 219, 0.35) 48px, transparent 48px);
+}
+section.test .cols,
+section.test .cols3,
+section.test .rows,
+section.test .img-left,
+section.test .img-right,
+section.test .img-top,
+section.test .img-bottom,
+section.test figure {
+  outline: 1.5px dashed #3b5bdb;
+  outline-offset: -1.5px;
+  position: relative;
+}
+section.test .cols > div,
+section.test .cols3 > div,
+section.test .rows > div {
+  outline: 1px dotted rgba(0, 0, 72, 0.55);
+  outline-offset: -1px;
+}
+section.test .cols::before,
+section.test .cols3::before,
+section.test .rows::before,
+section.test .img-left::before,
+section.test .img-right::before,
+section.test .img-top::before,
+section.test .img-bottom::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 10;
+  font-size: 13px;
+  line-height: 1.4;
+  padding: 0 6px;
+  color: #ffffff;
+  background: #3b5bdb;
+  pointer-events: none;
+}
+section.test .cols::before { content: ".cols"; }
+section.test .cols3::before { content: ".cols3"; }
+section.test .rows::before { content: ".rows"; }
+section.test .img-left::before { content: ".img-left"; }
+section.test .img-right::before { content: ".img-right"; }
+section.test .img-top::before { content: ".img-top"; }
+section.test .img-bottom::before { content: ".img-bottom"; }

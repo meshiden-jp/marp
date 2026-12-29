@@ -6,5 +6,7 @@ dist/
 # 基幹部分（テーマ・ビルド・設定・サンプル）だけを管理し、個別の発表資料は除外する
 /slides/*
 !/slides/example-main.md
+!/slides/layout-test.md
+!/slides/marp-features.md
 /assets/*
 !/assets/icon.png

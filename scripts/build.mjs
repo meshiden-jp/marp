@@ -74,7 +74,7 @@ function splitLongCode(slide) {
     let header = before;
     if (i > 0) {
       // 続きページ：見出しに（続き）を付ける
-      header = header.replace(/^(#{1,2}\s+.+)$/m, '$1（続き）');
+      header = header.replace(/^(#{1,2}\s+.+)$/m, (m) => m + (/[\u3040-\u30ff\u4e00-\u9fff]/.test(m) ? '（続き）' : ' (cont.)'));
     }
     const code = '```' + lang + '\n' + chunk.join('\n') + '\n```';
     const tail = i === chunks.length - 1 && after ? `\n\n${after}` : '';
@@ -99,7 +99,7 @@ function textWidth(s) {
     .replace(/[*_`#>]/g, '')
     .replace(/\$[^$]*\$/g, '数式数式');
   let w = 0;
-  for (const ch of plain) w += /[\x00-\x7f]/.test(ch) ? 0.55 : 1;
+  for (const ch of plain) w += /[\x00-\x7f]/.test(ch) ? 0.5 : 1;
   return w;
 }
 function wrapLines(s, charsPerLine) {
@@ -156,7 +156,7 @@ function blockHeight(block, charsPerLine = 42) {
     const cols = Math.max(1, (rows[0].match(/\|/g) || []).length - 1);
     return rows.reduce((sum, row) => {
       const cells = row.split('|').slice(1, -1);
-      const lines = Math.max(...cells.map((c) => wrapLines(c, Math.max(8, 52 / cols))), 1);
+      const lines = Math.max(...cells.map((c) => wrapLines(c, Math.max(8, 96 / cols))), 1);
       return sum + lines * 24 * 1.5 + 26;
     }, 20);
   }
@@ -176,19 +176,36 @@ function blockHeight(block, charsPerLine = 42) {
     const cls = (first.match(/class="([^"]+)"/) || [])[1] || '';
     const inner = block.replace(/<figure>[\s\S]*?<\/figure>/g, '');
     const textBlocks = splitBlocks(inner.replace(/^\s*<div[^>]*>/, '').replace(/<\/div>\s*$/, ''));
-    if (/img-(right|left)/.test(cls) || /\bcols\b/.test(cls)) {
-      const textH = textBlocks.reduce((s, b) => s + blockHeight(b, 20), 0);
+    if (/img-(right|left)/.test(cls)) {
+      const textH = textBlocks.reduce((s, b) => s + blockHeight(b, 21), 0);
+      return Math.max(textH, 495);
+    }
+    if (/\brows\b/.test(cls)) {
+      return textBlocks.reduce((sum, b) => sum + blockHeight(b, charsPerLine), 0) + 28 * Math.max(0, textBlocks.length - 1);
+    }
+    if (/\bcols3?\b/.test(cls)) {
+      // カラム内は図を除いた文字行数（半幅）で見積もる
+      const plain = inner.replace(/<[^>]+>/g, '');
+      let textH = 0;
+      for (const line of plain.split('\n')) {
+        if (!line.trim()) continue;
+        textH += /^#{3,4}\s/.test(line) ? 79 : wrapLines(line, 24) * LINE + 12;
+      }
       return Math.max(textH, 300);
     }
     if (/img-(top|bottom)/.test(cls)) {
-      const textH = textBlocks.reduce((s, b) => s + blockHeight(b, 42), 0);
-      return textH + 280;
+      // 図はCSSで高さ制限され縮むため、文字部分＋図の確保分で見積もる
+      const textH = textBlocks
+        .filter((b) => !b.includes('<figure') && !/class="(cols|img-)/.test(b))
+        .reduce((s, b) => s + blockHeight(b, 42), 0);
+      return textH + 240;
     }
     if (/\bcard\b/.test(cls)) {
       return textBlocks.reduce((s, b) => s + blockHeight(b, 37), 0) + 56;
     }
     return textBlocks.reduce((s, b) => s + blockHeight(b, charsPerLine), 0);
   }
+  if (/^<small>/.test(first)) return wrapLines(block, 58) * 19 * 1.5 + 12;
   return wrapLines(block.replace(/\n/g, ' '), charsPerLine) * LINE + 20;
 }
 
@@ -199,10 +216,10 @@ function splitOverflow(slide) {
   let rest = slide.replace(/<div class="refs">[\s\S]*?<\/div>\s*$/, (m) => { refs = m.trim(); return ''; }).trim();
   const refLines = refs ? (refs.match(/<p>/g) || []).length : 0;
   // 使える高さ = 全高 - 上下余白 - 参考文献の行数分（テーマのpadding-bottom拡張と対応）
-  const usable = PAGE_HEIGHT - MARGIN * 2 - (refLines ? 24 * refLines + 16 : 0) + 16;
+  const usable = PAGE_HEIGHT - MARGIN * 2 - (refLines ? 24 * refLines + 16 : 0) - 24;
   const blocks = splitBlocks(rest);
   const total = blocks.reduce((s, b) => s + blockHeight(b), 0);
-  if (total <= usable) return [slide];
+  if (process.env.DEBUG_SPLIT) console.error('SPLIT?', Math.round(total), Math.round(usable), blocks.map(b=>Math.round(blockHeight(b)))); if (total <= usable) return [slide];
 
   // 見出しとディレクティブは各ページの先頭に繰り返す
   const head = [];
@@ -223,31 +240,69 @@ function splitOverflow(slide) {
         } else cur += '\n' + line;
       }
       if (cur) units.push(cur);
+    } else if (/^\s*<div class="rows">/.test(b)) {
+      // rows の子要素は丸ごと1単位（入れ子の rows も割らない）。
+      // 収まらなければ要素ごと次ページへ送り、各ページで rows 枠を付け直す
+      const inner = b.replace(/^\s*<div[^>]*>/, '').replace(/<\/div>\s*$/, '');
+      const decompose = (blocks) => {
+        for (const child of blocks) {
+          if (/^\s*<div class="rows">/.test(child)) {
+            decompose(splitBlocks(child.replace(/^\s*<div[^>]*>/, '').replace(/<\/div>\s*$/, '')));
+          } else units.push({ text: child, rows: true });
+        }
+      };
+      decompose(splitBlocks(inner));
     } else units.push(b);
   }
   const headH = head.reduce((s, b) => s + blockHeight(b), 0);
-  const pages = [];
-  let page = [];
-  let pageH = headH;
-  for (const b of units) {
-    const h = blockHeight(b);
-    if (page.length > 0 && pageH + h > usable) {
-      pages.push(page);
-      page = [];
-      pageH = headH;
-    }
-    page.push(b);
-    pageH += h;
+  const heights = units.map((u) => blockHeight(typeof u === 'string' ? u : u.text));
+  // まず貪欲法で必要ページ数を出し、その範囲で各ページの高さが
+  // 均等になるようボックス単位で振り分ける（最終行だけ次ページ、を避ける）
+  let pageCount = 1;
+  let acc = headH;
+  for (const h of heights) {
+    if (acc > headH && acc + h > usable) { pageCount++; acc = headH; }
+    acc += h;
   }
-  if (page.length) pages.push(page);
+  const n = units.length;
+  const prefix = [0];
+  for (const h of heights) prefix.push(prefix[prefix.length - 1] + h);
+  const segH = (i, j) => headH + (prefix[j] - prefix[i]);
+  // DP: pageCount ページに分割し、最大ページ高さを最小化
+  const INF = Infinity;
+  const dp = Array.from({ length: pageCount + 1 }, () => Array(n + 1).fill(INF));
+  const cut = Array.from({ length: pageCount + 1 }, () => Array(n + 1).fill(-1));
+  dp[0][0] = 0;
+  for (let k = 1; k <= pageCount; k++) {
+    for (let j = k; j <= n; j++) {
+      for (let i = k - 1; i < j; i++) {
+        if (dp[k - 1][i] === INF) continue;
+        const cost = Math.max(dp[k - 1][i], segH(i, j));
+        if (cost < dp[k][j]) { dp[k][j] = cost; cut[k][j] = i; }
+      }
+    }
+  }
+  const pages = [];
+  let j = n;
+  for (let k = pageCount; k >= 1; k--) {
+    const i = cut[k][j];
+    pages.unshift(units.slice(i, j));
+    j = i;
+  }
   if (pages.length <= 1) return [slide];
   return pages.map((pg, idx) => {
-    const h = head.map((b) => (idx > 0 && /^#{1,2}\s/.test(b) ? `${b}（続き）` : b));
+    const h = head.map((b) => (idx > 0 && /^#{1,2}\s/.test(b) ? b + (/[\u3040-\u30ff\u4e00-\u9fff]/.test(b) ? '（続き）' : ' (cont.)') : b));
     let text = h.join('\n\n');
-    for (const b of pg) {
+    let inRows = false;
+    for (const u of pg) {
+      const b = typeof u === 'string' ? u : u.text;
+      const isRows = typeof u !== 'string' && u.rows;
+      if (isRows && !inRows) { text += '\n\n<div class="rows">'; inRows = true; }
+      if (!isRows && inRows) { text += '\n</div>'; inRows = false; }
       const isItem = /^\s*(?:[-*+]|\d+\.)\s/.test(b);
       text += (isItem && /\n\s*(?:[-*+]|\d+\.)\s[^\n]*$/.test(text) ? '\n' : '\n\n') + b;
     }
+    if (inRows) text += '\n\n</div>';
     if (refs) text += '\n\n' + refs;
     return text;
   });
@@ -282,7 +337,7 @@ function renumberCitations(slides) {
       return `<sub>[${num}]</sub>`;
     });
     body = body.replace(/\u0000(\d+)\u0000/g, (_, i) => stash[Number(i)]);
-    if (cited.size === 0) return body;
+    if (cited.size === 0) return entries.size === 0 && refs ? `${body}\n\n${refs}` : body;
     const lines = [...cited.entries()]
       .sort((a, b) => a[0] - b[0])
       .map(([num, text]) => `<p>[${num}] ${text}</p>`);
